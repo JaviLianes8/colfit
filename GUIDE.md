@@ -113,7 +113,8 @@ print("[" + fit("\u65e5\u672c\u8a9e", 4, ellipsis="") + "]")
 - The leading spaces of a paragraph are its indent. They are kept when the first word fits
   after them, dropped when the word fits a line but not after them, and kept before a
   word that has to break anyway, as `textwrap` does.
-- With `max_lines`, the last line kept ends with the ellipsis and the escapes of the dropped lines.
+- With `max_lines`, the last line kept ends with the part of the ellipsis that fits,
+  then the escapes of the dropped lines. An indivisible ellipsis may leave no mark.
 
 ```python
 from colfit import wrap

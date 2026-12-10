@@ -127,3 +127,14 @@ def test_every_source_file_stays_under_two_hundred_lines() -> None:
 def test_sources_are_ascii() -> None:
     for path in [*ROOT.glob("src/**/*.py"), *ROOT.glob("tests/*.py"), *ROOT.glob("scripts/*.p*")]:
         assert path.read_text(encoding="utf-8").isascii(), path
+
+
+def test_the_readme_explains_the_single_cluster_wrap_exception() -> None:
+    assert "except for an indivisible cluster wider than the line" in _readme()
+
+
+def test_the_readme_distinguishes_control_support_in_reading_and_layout() -> None:
+    prose = " ".join(_readme().split())
+    assert "reading functions accept any string" in prose
+    assert "control characters such as tabs outside escape sequences" in prose
+    assert "accepts line breaks as paragraph boundaries" in prose

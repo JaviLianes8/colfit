@@ -41,7 +41,7 @@ def cluster_width(cluster: str) -> int:
     base = cluster[start]
     width = char_width(base)
     emoji = grapheme_class(base) == "Q"
-    spacing_floor = 0
+    spacing_floor = structural_floor = extra_emoji_width = 0
     previous = base
     for char in cluster[start + 1 :]:
         if width and is_spacing_mark(char):
@@ -56,13 +56,15 @@ def cluster_width(cluster: str) -> int:
         elif emoji:
             zwj_sequence = previous == _ZWJ and grapheme_class(char) == "Q"
             if zwj_sequence or _MODIFIERS[0] <= char <= _MODIFIERS[1]:
-                width = 2  # a zwj or modifier sequence is drawn as one emoji (UTS #51)
+                structural_floor = 2  # a whole emoji sequence has its own minimum
+            else:
+                extra_emoji_width += char_width(char)  # a distinct visible base still draws
         elif width and conjunct_class(char) == "O":
             width = 2  # consonant, linker, consonant: one conjunct
         elif grapheme_class(char) != "I":
             width += char_width(char)  # a ZWJ outside an emoji sequence hides nothing
         previous = char
-    return prepended + max(width, spacing_floor)
+    return prepended + max(width, spacing_floor, structural_floor) + extra_emoji_width
 
 
 def measured(visible: str) -> Iterator[tuple[str, int]]:

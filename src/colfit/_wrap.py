@@ -111,7 +111,8 @@ def wrap(
     word fits a line but not after them, and kept before a word that has to break anyway.
     A single cluster wider than ``width`` gets a line of its own, the only case where a
     line is wider. With ``max_lines``, the lines after it are dropped and the last kept
-    line ends with ``ellipsis``, followed by the escape sequences of the dropped text.
+    line ends with the part of ``ellipsis`` that fits, followed by the escape sequences of
+    the dropped text. An indivisible ellipsis may leave no visible mark.
 
     >>> wrap("The quick brown fox jumps", 10)
     ['The quick', 'brown fox', 'jumps']

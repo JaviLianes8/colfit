@@ -88,15 +88,16 @@ print(len(text), len(graphemes(text)))
 | `truncate(text, width, *, ellipsis="…", side="end")` | at most `width` columns, the cut marked |
 | `pad(text, width, *, align="left", fill=" ")` | at least `width` columns |
 | `fit(text, width, *, align, ellipsis, side, fill)` | exactly `width` columns |
-| `wrap(text, width, *, max_lines=None, ellipsis="…")` | a list of lines of at most `width` columns |
+| `wrap(text, width, *, max_lines=None, ellipsis="…")` | a list of lines of at most `width` columns, except for an indivisible cluster wider than the line |
 | `columnize(items, width=80, *, gap=2, order="rows")` | one string, lines joined by `\n` |
 
 `Align` (`"left"`, `"center"`, `"right"`), `Side` (`"end"`, `"start"`, `"middle"`) and
 `Order` (`"rows"`, `"columns"`) are the literal types of those arguments.
 
 The rules in short: widths per grapheme cluster on fixed Unicode 18.0.0 tables, escape
-sequences take no columns and are never lost, clusters are never split, and control
-characters (tabs included) are refused with `ValueError` instead of guessed at. The
+sequences take no columns and are never lost, and clusters are never split. The reading
+functions accept any string. Layout rejects control characters such as tabs outside
+escape sequences; `wrap` accepts line breaks as paragraph boundaries. The
 [GUIDE](https://github.com/JaviLianes8/colfit/blob/main/GUIDE.md) has every rule with
 examples, and how the results were checked. See the [CHANGELOG](https://github.com/JaviLianes8/colfit/blob/main/CHANGELOG.md)
 for changes since the published 0.2.0 version.

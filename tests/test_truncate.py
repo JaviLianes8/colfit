@@ -85,3 +85,7 @@ def test_middle_cut_puts_removed_escape_sequences_after_the_ellipsis() -> None:
 
 def test_text_wider_than_the_width_only_by_escapes_is_unchanged() -> None:
     assert truncate("\x1b[31mabc\x1b[0m", 3) == "\x1b[31mabc\x1b[0m"
+
+
+def test_ascii_middle_cut_puts_the_odd_column_at_the_start() -> None:
+    assert truncate("abcdefghij", 6, ellipsis=".", side="middle") == "abc.ij"

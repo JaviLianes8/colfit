@@ -16,9 +16,9 @@ on they change only in a new major version.
 
 ### Changed
 
-- `wrap` keeps the leading spaces of a paragraph only when the first word fits after
-  them. When the word fits a line but not after the indent, the indent is dropped, as
-  `textwrap` does, instead of the word being split.
+- `wrap` drops a paragraph's indent only when its whole first word fits on an empty
+  line but not after the indent. When the word itself must split, the indent stays.
+  An ellipsis for dropped lines is itself truncated if it exceeds the width.
 - `side`, `align` and `order` values that are not `str` raise `TypeError`, like every
   other argument of the wrong type, instead of `ValueError`.
 - `truncate`, `pad`, `fit`, `wrap` and `columnize` refuse text (and an ellipsis or item)
@@ -63,7 +63,8 @@ on they change only in a new major version.
 - Diagnostics do not echo user-supplied text, numbers, option values or type names.
   An invalid argument is still reported using the documented exception or CLI exit code.
 - A spacing vowel sign sets a two-column minimum even on a pictograph, without changing
-  the base selected by a presentation marker. Padding that cannot fit a Python string
+  the base selected by a presentation marker. A text selector does not remove a
+  two-column emoji ZWJ or modifier sequence. Padding that cannot fit a Python string
   raises `MemoryError` consistently, including with a multi-code-point fill.
 - A reader closing stdout early no longer causes help or version output to emit a traceback.
   Plain strings and integers are read from their immutable values when passed as subclasses.

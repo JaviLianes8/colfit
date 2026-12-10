@@ -98,3 +98,8 @@ def test_max_lines_that_are_enough_change_nothing() -> None:
 
 def test_custom_ellipsis_on_the_last_line() -> None:
     assert wrap(TEXT, 12, max_lines=1, ellipsis=" [...]") == ["The qu [...]"]
+
+
+def test_max_lines_truncates_an_oversized_ellipsis() -> None:
+    assert wrap("a b c", 1, max_lines=1, ellipsis="...") == ["."]
+    assert wrap("a b c", 1, max_lines=1, ellipsis="\u65e5") == [""]

@@ -111,3 +111,38 @@ def test_a_failed_pipe_redirect_releases_its_owned_descriptor(
     with pytest.raises(OSError, match="synthetic redirect failure"):
         main(["abc"])
     assert flags == [31]
+
+
+@pytest.mark.parametrize(
+    "sequence",
+    [
+        "\u2764\u200d\u2764\ufe0e",
+        "\u2764\ufe0e\u200d\u2764",
+        "\u2764\U0001f3fd\ufe0e",
+        "\u2764\ufe0e\U0001f3fd",
+    ],
+)
+def test_text_presentation_selector_does_not_remove_emoji_structure(sequence: str) -> None:
+    assert colfit.graphemes(sequence) == [sequence]
+    assert display_width(sequence) == 2
+    assert truncate(sequence, 1, ellipsis=".") == "."
+
+
+def test_a_text_selector_still_narrows_a_single_emoji_base() -> None:
+    text = "\u2764\ufe0e"
+    assert display_width(text) == 1
+    assert truncate(text, 1, ellipsis=".") == text
+
+
+@pytest.mark.parametrize(
+    "sequence",
+    [
+        "\u2764\u094d\u0915",
+        "\u2764\u094d\u200d\u0915",
+        "\u2764\u094d\u200d\u0915\ufe0e",
+    ],
+)
+def test_a_nonemoji_base_joined_after_an_emoji_keeps_its_width(sequence: str) -> None:
+    assert colfit.graphemes(sequence) == [sequence]
+    assert display_width(sequence) == display_width("\u2764") + display_width("\u0915") == 2
+    assert truncate(sequence, 1, ellipsis=".") == "."
