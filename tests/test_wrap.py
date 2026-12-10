@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from colfit import wrap
 
 E = "\u2026"
@@ -62,7 +64,24 @@ def test_escape_sequences_between_spaces_never_make_a_line_of_their_own() -> Non
     assert wrap("\x1b[1m abc", 3) == ["\x1b[1mabc"]
     assert wrap("abc \x1b[0m", 3, max_lines=1) == ["abc\x1b[0m"]
     assert wrap("a \x1b[1m b", 10) == ["a\x1b[1m  b"]
-    assert wrap("\x1b[1m abcdef", 3) == ["\x1b[1mabc", "def"]
+
+
+@pytest.mark.parametrize(
+    ("text", "width", "expected"),
+    [
+        (" \x1b[31m foo", 3, ["\x1b[31mfoo"]),
+        (" \x1b[31m  abcd \x1b[0m", 5, ["\x1b[31mabcd\x1b[0m"]),
+        (" \x1b[31m ab cd", 4, [" \x1b[31m ab", "cd"]),
+        ("\x1b[1m abcdef", 3, ["\x1b[1m ab", "cde", "f"]),
+        ("\x1b[31m abc", 1, ["\x1b[31m ", "a", "b", "c"]),
+        ("\x1b[31m \x1b[0m foo", 4, ["\x1b[31m\x1b[0mfoo"]),
+        (" \x1b[31m \x1b[0m \nx", 3, ["\x1b[31m\x1b[0m", "x"]),
+    ],
+)
+def test_escape_sequences_do_not_hide_the_paragraph_indent(
+    text: str, width: int, expected: list[str]
+) -> None:
+    assert wrap(text, width) == expected
 
 
 def test_zero_width_clusters_never_make_a_line_of_their_own() -> None:

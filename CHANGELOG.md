@@ -18,6 +18,7 @@ on they change only in a new major version.
 
 - `wrap` drops a paragraph's indent only when its whole first word fits on an empty
   line but not after the indent. When the word itself must split, the indent stays.
+  Escape sequences do not end the indent; dropping its spaces keeps the escapes.
   An ellipsis for dropped lines is itself truncated if it exceeds the width.
 - `side`, `align` and `order` values that are not `str` raise `TypeError`, like every
   other argument of the wrong type, instead of `ValueError`.

@@ -146,3 +146,18 @@ def test_a_nonemoji_base_joined_after_an_emoji_keeps_its_width(sequence: str) ->
     assert colfit.graphemes(sequence) == [sequence]
     assert display_width(sequence) == display_width("\u2764") + display_width("\u0915") == 2
     assert truncate(sequence, 1, ellipsis=".") == "."
+
+
+@pytest.mark.parametrize(
+    ("sequence", "width"),
+    [
+        ("1\ufe0f\u20e3\U0001f3fd", 4),
+        ("\U0001f1ea\U0001f1f8\U0001f3fd", 4),
+        ("\U0001f44d\U0001f3fd", 2),
+    ],
+)
+def test_only_a_pictographic_base_absorbs_a_skin_tone(sequence: str, width: int) -> None:
+    assert colfit.graphemes(sequence) == [sequence]
+    assert display_width(sequence) == width
+    assert truncate(sequence, width, ellipsis=".") == sequence
+    assert truncate(sequence, width - 1, ellipsis=".") == "."

@@ -143,9 +143,10 @@ Myanmar, Tai Tham and Ahom that Unicode puts in clusters of their own, and on Ha
 styled text. For one line of text with at least one word, whose words and indent fit a
 line, its `wrap` gives the lines of `wcwidth.wrap(text, width, break_on_hyphens=False)`.
 
-Where they differ, `colfit` counts the clusters Unicode makes. A ZWJ or skin tone sequence
-on a base without the emoji presentation selector is one emoji, two columns, where
-`wcwidth` counts one. Consonant, virama, consonant and vowel sign in a script whose virama
+Where they differ, `colfit` counts the clusters Unicode makes. A pictographic ZWJ sequence
+or a skin tone with an Extended_Pictographic base is two columns even without an emoji
+presentation selector, where `wcwidth` counts one. Consonant, virama, consonant and vowel sign
+in a script whose virama
 Unicode does not treat as a linker (Kannada `ಕ್ಕಾ`, Gurmukhi, Sinhala, Tamil) are two
 clusters, three columns, where `wcwidth` counts one conjunct of two. A syllable that ends
 in a spacing virama (Balinese `ᬓ᭄`, Grantha) takes two columns where `wcwidth` counts one.

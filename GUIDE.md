@@ -10,9 +10,9 @@ from Unicode 18.0.0, so every Python version gives the same answer.
 - East Asian Wide and Fullwidth characters take two columns; ambiguous ones take one.
 - Marks, format characters (a ZWJ hides nothing after it), default ignorable code points,
   Hangul medial and final jamo and control characters take none; a soft hyphen takes one.
-- An emoji ZWJ sequence (a ZWJ between two pictographs), a flag, a single regional
-  indicator and a skin tone modifier after any emoji take two. The modifier rule is wider
-  than UTS #51, which shows a swatch after a base that has no skin tone form.
+- An emoji ZWJ sequence, a flag or a single regional indicator takes two columns. A
+  skin tone after an Extended_Pictographic base also makes one two-column emoji, even
+  where UTS #51 does not pair them. A keycap or flag plus a skin tone takes four columns.
 - A presentation selector anywhere in a cluster (after marks or a ZWJ too) acts on its base
   only: on one with variation sequences, U+FE0F makes it two columns and U+FE0E one.
 - A spacing vowel sign or a conjunct (consonant, linker, consonant, and any more after a
@@ -110,9 +110,9 @@ print("[" + fit("\u65e5\u672c\u8a9e", 4, ellipsis="") + "]")
   cluster wider than the line gets a line of its own, the only line that can be wider.
 - Each line break in the text (any `str.splitlines` break outside escape sequences) starts
   a paragraph; an empty paragraph gives an empty line. No text gives no lines.
-- The leading spaces of a paragraph are its indent. They are kept when the first word fits
-  after them, dropped when the word fits a line but not after them, and kept before a
-  word that has to break anyway, as `textwrap` does.
+- Leading spaces are the indent. Drop them only when the first word fits a line on its
+  own but not after them. Escape sequences do not end the indent; if its spaces drop,
+  the escapes remain in order. A paragraph with only spaces and escapes keeps the escapes.
 - With `max_lines`, the last line kept ends with the part of the ellipsis that fits,
   then the escapes of the dropped lines. An indivisible ellipsis may leave no mark.
 

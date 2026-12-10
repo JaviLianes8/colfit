@@ -8,6 +8,7 @@ import random
 import pytest
 
 from colfit import columnize, display_width, fit, graphemes, truncate, wrap
+from colfit._escapes import pieces
 from colfit._width import escapes_of, units
 
 PIECES = [
@@ -103,7 +104,8 @@ def test_wrap_keeps_every_unit_in_order_and_fits() -> None:
             for line in lines:
                 wide_cluster = len([u for u in units(line) if u[1]]) == 1
                 assert display_width(line) <= width or wide_cluster, (text, width, line)
-                assert line == line.rstrip(" ") or not line.strip(" ")
+                visible = "".join(part for part, escape in pieces(line) if not escape)
+                assert visible == visible.rstrip(" ") or not visible.strip(" "), (text, width, line)
                 if not display_width(line):
                     assert not display_width(text.strip(" ")), (text, width, line)
             got = [u for line in lines for u in units(line) if u[0] != " "]

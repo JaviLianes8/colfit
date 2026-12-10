@@ -34,16 +34,23 @@ def _words(line: list[Unit]) -> list[tuple[list[Unit], list[Unit]]]:
     out: list[tuple[list[Unit], list[Unit]]] = []
     spaces: list[Unit] = []
     word: list[Unit] = []
+    starting = True
     for unit in line:
-        if unit[0] == " ":
+        if unit[0] == " " or (starting and unit[2]):
             if word:
                 out.append((spaces, word))
                 spaces, word = [], []
             spaces.append(unit)
         else:
+            starting = False
             word.append(unit)
     if word:
         out.append((spaces, word))
+    elif starting:
+        # A decoration-only paragraph still emits its escape sequences, but not spaces.
+        escapes = [unit for unit in spaces if unit[2]]
+        if escapes:
+            out.append(([], escapes))
     return out
 
 
@@ -55,10 +62,12 @@ def _paragraph(text: str, width: int) -> list[list[Unit]]:
     for spaces, word in _words(units(text)):
         size = sum(unit[1] for unit in word)
         if spaces and not current and not lines:  # the indent of the paragraph
-            if size <= width < len(spaces) + size:
-                spaces = []  # the first word fits a line, but not after the indent
+            indent = sum(unit[1] for unit in spaces)
+            if size <= width < indent + size:
+                word = [unit for unit in spaces if unit[2]] + word
             else:
-                word, size, spaces = spaces + word, size + len(spaces), []
+                word, size = spaces + word, size + indent
+            spaces = []
         if carry:
             carry += spaces  # in place: a long run of escapes between spaces stays linear
             spaces, carry = carry, []
@@ -109,6 +118,7 @@ def wrap(
     grapheme clusters. Line breaks in ``text`` start new paragraphs. The leading spaces of
     a paragraph are its indent: kept when the first word fits after them, dropped when the
     word fits a line but not after them, and kept before a word that has to break anyway.
+    Escape sequences do not end the indent and are kept in order if its spaces are dropped.
     A single cluster wider than ``width`` gets a line of its own, the only case where a
     line is wider. With ``max_lines``, the lines after it are dropped and the last kept
     line ends with the part of ``ellipsis`` that fits, followed by the escape sequences of

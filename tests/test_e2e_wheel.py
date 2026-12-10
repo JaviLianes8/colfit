@@ -49,6 +49,8 @@ assert c.fit("\u65e5\u672c\u8a9e", 4) == "\u65e5\u2026 "
 assert c.pad("ab", 5, align="center") == " ab  "
 assert c.wrap("aa bb cc", 5, max_lines=1) == ["aa b\u2026"]
 assert c.wrap("   abcd ef", 5) == ["abcd", "ef"]
+assert c.wrap(" \x1b[31m foo\x1b[0m", 3) == ["\x1b[31mfoo\x1b[0m"]
+assert c.display_width("1\ufe0f\u20e3\U0001f3fd") == 4
 assert c.columnize(["a", "b", "c"], 4) == "a  b\nc"
 for call, error in (
     (lambda: c.truncate(b"x", 1), TypeError),
