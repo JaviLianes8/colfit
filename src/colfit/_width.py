@@ -41,9 +41,13 @@ def cluster_width(cluster: str) -> int:
     base = cluster[start]
     width = char_width(base)
     emoji = grapheme_class(base) == "Q"
+    spacing_floor = 0
     previous = base
     for char in cluster[start + 1 :]:
-        if char == _EMOJI_STYLE:
+        if width and is_spacing_mark(char):
+            # A presentation selector changes the base, not its spacing marks.
+            spacing_floor = 2
+        elif char == _EMOJI_STYLE:
             if has_variations(base):
                 width = 2
         elif char == _TEXT_STYLE:
@@ -53,14 +57,12 @@ def cluster_width(cluster: str) -> int:
             zwj_sequence = previous == _ZWJ and grapheme_class(char) == "Q"
             if zwj_sequence or _MODIFIERS[0] <= char <= _MODIFIERS[1]:
                 width = 2  # a zwj or modifier sequence is drawn as one emoji (UTS #51)
-        elif width and is_spacing_mark(char):
-            width = 2
         elif width and conjunct_class(char) == "O":
             width = 2  # consonant, linker, consonant: one conjunct
         elif grapheme_class(char) != "I":
             width += char_width(char)  # a ZWJ outside an emoji sequence hides nothing
         previous = char
-    return prepended + width
+    return prepended + max(width, spacing_floor)
 
 
 def measured(visible: str) -> Iterator[tuple[str, int]]:

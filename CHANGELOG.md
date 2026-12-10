@@ -6,9 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-## [1.0.0] - 2026-10-23
+## [1.0.0] - 2026-12-10
 
-The first release on PyPI (0.1.0 and 0.2.0 were never uploaded there). The public API is
+The first stable release, upgrading PyPI 0.2.0. The public API is
 the ten names of 0.2.0 with the same signatures, parameter names and defaults:
 `display_width`, `graphemes`, `truncate`, `pad`, `fit`, `wrap`, `columnize` and the
 `Align`, `Side` and `Order` types, plus the `colfit` command and its exit codes. From here
@@ -60,9 +60,13 @@ on they change only in a new major version.
   one column instead of a huge allocation. A `gap` above `sys.maxsize` raises
   `ValueError` instead of `OverflowError`, and the `colfit` command reports it, or a gap
   too large for memory, with exit status 2 instead of a traceback.
-- Error messages quote at most 40 characters of an argument, and an integer too large to
-  print no longer breaks the message. The `colfit` command does the same for a bad
-  `-w` or `-g` value.
+- Diagnostics do not echo user-supplied text, numbers, option values or type names.
+  An invalid argument is still reported using the documented exception or CLI exit code.
+- A spacing vowel sign sets a two-column minimum even on a pictograph, without changing
+  the base selected by a presentation marker. Padding that cannot fit a Python string
+  raises `MemoryError` consistently, including with a multi-code-point fill.
+- A reader closing stdout early no longer causes help or version output to emit a traceback.
+  Plain strings and integers are read from their immutable values when passed as subclasses.
 - The `colfit` command splits standard input only at line ends (`\n`, `\r\n`, `\r`) and
   refuses other control characters, such as a form feed, with exit status 2, as it does
   for items given as arguments. A byte order mark at the start of the input is dropped.
@@ -71,8 +75,8 @@ on they change only in a new major version.
   items; it used to assume every item takes at least one column.
 - `columnize` skips column counts that its widest items or one of its rows already make
   too wide, takes at once a count where every column could be as wide as the widest
-  item, and in column order skips layouts it has already tried. Its time is linear in
-  the number of items: a search that needs more than 32 passes over them beyond a fixed
+  item, and in column order skips layouts it has already tried. The initial sorts cost O(n log n);
+  bounded candidate scans follow. A search that needs more than 32 passes over them beyond a fixed
   allowance of about four million item visits (thousands of items across thousands of
   columns) stops there and takes the most columns that fit when each is as wide as the
   widest item. It no longer pads the last cell of a line, so a single column of long
@@ -95,7 +99,7 @@ on they change only in a new major version.
 
 ## [0.2.0] - 2026-10-13
 
-Committed as c2f5f19 and never uploaded to PyPI.
+Published on PyPI on 2026-10-26.
 
 ### Added
 

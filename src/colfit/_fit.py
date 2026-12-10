@@ -5,7 +5,7 @@ from __future__ import annotations
 import sys
 from typing import Literal
 
-from ._check import choice_arg, int_arg, line_arg, shown
+from ._check import choice_arg, int_arg, line_arg
 from ._cut import cut
 from ._unicode import grapheme_class
 from ._width import units, width_of
@@ -62,13 +62,13 @@ def truncate(text: str, width: int, *, ellipsis: str = ELLIPSIS, side: Side = "e
     break or another control character outside an escape sequence, or ending inside an
     unfinished one.
     """
-    line_arg("text", text)
-    int_arg("width", width, 0)
-    line_arg("ellipsis", ellipsis)
-    choice_arg("side", side, _SIDES)
+    text = line_arg("text", text)
+    width = int_arg("width", width, 0)
+    ellipsis = line_arg("ellipsis", ellipsis)
+    checked_side = choice_arg("side", side, _SIDES)
     if _plain(text):
         if len(text) <= width or _plain(ellipsis):
-            return text if len(text) <= width else _sliced(text, width, ellipsis, side)
+            return text if len(text) <= width else _sliced(text, width, ellipsis, checked_side)
         if len(text) > 2 * width + 1:
             # At most ``width`` characters are kept from each end; an empty unit too wide
             # for any budget stands for the rest, so a long line costs only what is kept.
@@ -77,12 +77,12 @@ def truncate(text: str, width: int, *, ellipsis: str = ELLIPSIS, side: Side = "e
                 [*units(text[:width]), gap, *units(text[len(text) - width :])],
                 width,
                 ellipsis,
-                side,
+                checked_side,
             )
     line = units(text)
     if sum(unit[1] for unit in line) <= width:
         return text
-    return cut(line, width, ellipsis, side)
+    return cut(line, width, ellipsis, checked_side)
 
 
 def _fill_arg(fill: object) -> str:
@@ -90,10 +90,15 @@ def _fill_arg(fill: object) -> str:
     found = units(text)
     if len(found) != 1 or found[0][1] != 1 or grapheme_class(text[0]) in "EJS":
         raise ValueError(
-            "fill must be one character one column wide that does not join the text before"
-            f" it, got {shown(fill)}"
+            "fill must be one grapheme cluster one column wide that does not join preceding text"
         )
     return text
+
+
+def _compose(text: str, fill: str, left: int, right: int) -> str:
+    if len(text) + (left + right) * len(fill) > sys.maxsize:
+        raise MemoryError("padding result is too large")
+    return fill * left + text + fill * right
 
 
 def _spread(text: str, width: int, align: str, fill: str) -> str:
@@ -106,7 +111,7 @@ def _spread(text: str, width: int, align: str, fill: str) -> str:
     size = width_of(text)
     spare = width - size
     left = 0 if align == "left" else spare if align == "right" else spare // 2
-    plain = fill * left + text + fill * (spare - left)
+    plain = _compose(text, fill, left, spare - left)
     if (text.isascii() and fill.isascii()) or width_of(plain) == width:
         return plain
     on_left = width_of(fill + text) - 1 - size
@@ -117,9 +122,10 @@ def _spread(text: str, width: int, align: str, fill: str) -> str:
         sides = sides[1:] if align == "left" else [sides[2], sides[1]]
         sides.append((both // 2, both - both // 2))
     for before, after in sides:
-        result = fill * before + text + fill * after
-        if min(before, after) >= 0 and width_of(result) == width:
-            return result
+        if min(before, after) >= 0:
+            result = _compose(text, fill, before, after)
+            if width_of(result) == width:
+                return result
     return plain
 
 
@@ -138,20 +144,20 @@ def pad(text: str, width: int, *, align: Align = "left", fill: str = " ") -> str
 
     Raises ``TypeError`` for arguments of the wrong type and ``ValueError`` for a
     ``width`` below 0 or above ``sys.maxsize``, an unknown ``align``, a ``fill`` that is not
-    one character one column wide or that joins the text before it (a combining mark),
+    one grapheme cluster one column wide or that joins the text before it (a combining mark),
     or ``text`` holding a control character outside an escape sequence or ending inside an
     unfinished one. Padding too large for memory raises ``MemoryError``, as any string
     that large does.
     """
-    line_arg("text", text)
-    int_arg("width", width, 0)
+    text = line_arg("text", text)
+    width = int_arg("width", width, 0)
     if width > sys.maxsize:
-        raise ValueError(f"width must be at most sys.maxsize, got {shown(width)}")
-    choice_arg("align", align, _ALIGNS)
+        raise ValueError("width must be at most sys.maxsize")
+    checked_align = choice_arg("align", align, _ALIGNS)
     fill = _fill_arg(fill)
     if width_of(text) >= width:
         return text
-    return _spread(text, width, align, fill)
+    return _spread(text, width, checked_align, fill)
 
 
 def fit(

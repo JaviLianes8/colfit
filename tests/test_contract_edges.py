@@ -25,7 +25,7 @@ from colfit import Order, columnize, display_width, fit, graphemes, pad, truncat
 def test_a_choice_of_the_wrong_type_is_a_type_error(
     call: Callable[[Any], object], value: object
 ) -> None:
-    with pytest.raises(TypeError, match=r"must be str, not "):
+    with pytest.raises(TypeError, match=r"must be str"):
         call(value)
 
 
@@ -50,13 +50,13 @@ def test_error_messages_stay_short_for_huge_arguments(call: Callable[[], object]
     assert len(str(error.value)) < 160
 
 
-def test_a_message_quotes_at_most_forty_characters() -> None:
+def test_invalid_choices_never_quote_short_or_long_arguments() -> None:
     with pytest.raises(ValueError) as error:
         truncate("abc", 2, side="y" * 50)  # type: ignore[arg-type]
-    assert str(error.value).endswith("got 'yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy...")
+    assert str(error.value) == "side must be one of 'end', 'start', 'middle'"
     with pytest.raises(ValueError) as error:
         truncate("abc", 2, side="y" * 37)  # type: ignore[arg-type]
-    assert str(error.value).endswith("got '" + "y" * 37 + "'")
+    assert str(error.value) == "side must be one of 'end', 'start', 'middle'"
 
 
 class _Unprintable(int):
@@ -65,15 +65,15 @@ class _Unprintable(int):
 
 
 def test_an_argument_that_cannot_be_shown_still_gives_the_promised_error() -> None:
-    with pytest.raises(ValueError, match="got <_Unprintable that cannot be shown>"):
+    with pytest.raises(ValueError, match="width must be at least 0"):
         pad("abc", _Unprintable(-3))
 
 
-def test_a_huge_type_name_is_cut_in_type_errors() -> None:
+def test_a_huge_type_name_is_not_echoed_in_type_errors() -> None:
     kind = type("K" * 10_000, (), {})
     with pytest.raises(TypeError) as error:
         display_width(kind())
-    assert len(str(error.value)) < 100
+    assert str(error.value) == "text must be str"
 
 
 def test_the_indent_stays_when_the_first_word_fits_after_it() -> None:

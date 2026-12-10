@@ -32,7 +32,7 @@ def test_fit_and_pad_reach_the_width_when_the_fill_joins_the_text() -> None:
 
 def test_a_fill_that_joins_the_text_before_it_is_refused() -> None:
     for fill in ("\u0e33", "\uff9e", "\u0301", "\u200d"):
-        with pytest.raises(ValueError, match="fill must be one character one column wide"):
+        with pytest.raises(ValueError, match="fill must be one grapheme cluster one column wide"):
             pad("a", 3, fill=fill)
 
 

@@ -9,9 +9,14 @@ import os
 import shutil
 import sys
 from collections.abc import Callable, Sequence
+from typing import TYPE_CHECKING, NoReturn, TextIO, cast
 
-from ._check import shown
 from ._columns import Order, columnize
+
+if TYPE_CHECKING:
+    from _typeshed import SupportsWrite
+
+_WINDOWS = sys.platform == "win32"
 
 
 def _number(minimum: int) -> Callable[[str], int]:
@@ -19,20 +24,42 @@ def _number(minimum: int) -> Callable[[str], int]:
         try:
             value = int(text)
         except ValueError:
-            raise argparse.ArgumentTypeError(
-                f"expected a whole number, not {shown(text)}"
-            ) from None
+            raise argparse.ArgumentTypeError("expected a whole number") from None
         if value < minimum:
-            raise argparse.ArgumentTypeError(f"must be at least {minimum}, not {shown(value)}")
+            raise argparse.ArgumentTypeError(f"must be at least {minimum}")
         return value
 
     return parse
 
 
-def _parser() -> argparse.ArgumentParser:
+class _Parser(argparse.ArgumentParser):
+    def _print_message(self, message: str | None, file: SupportsWrite[str] | None = None) -> None:
+        if not message:
+            return
+        if file is sys.stdout:
+            _write(cast(TextIO, sys.stdout), message)
+        elif file is None or file is sys.stderr:
+            _write(sys.stderr, message)
+        else:
+            file.write(message)
+
+    def report(self, message: str) -> NoReturn:
+        self.print_usage(sys.stderr)
+        self._print_message(f"{self.prog}: error: {message}\n", sys.stderr)
+        raise SystemExit(2)
+
+    def error(self, message: str) -> NoReturn:
+        for option in ("-w/--width", "-g/--gap"):
+            for detail in ("must be at least 0", "must be at least 1", "expected a whole number"):
+                if message == f"argument {option}: {detail}":
+                    self.report(detail)
+        self.report("invalid arguments; use --help")
+
+
+def _parser() -> _Parser:
     from . import __version__
 
-    parser = argparse.ArgumentParser(
+    parser = _Parser(
         prog="colfit",
         description="Lay items out in the most columns that fit the terminal. Without ITEM "
         "arguments, items are read one per line from standard input; empty lines are skipped.",
@@ -62,20 +89,25 @@ def _read_stdin() -> list[str]:
     return [line for line in text.split("\n") if line]
 
 
-def _emit(text: str) -> None:
-    if isinstance(sys.stdout, io.TextIOWrapper):
-        # A pipe on Windows defaults to a legacy code page, which cannot hold most text.
-        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+def _write(stream: TextIO, text: str) -> None:
+    if isinstance(stream, io.TextIOWrapper):
+        # A pipe on Windows defaults to a legacy code page.
+        stream.reconfigure(encoding="utf-8", errors="replace")
     try:
-        sys.stdout.write(text + "\n" if text else "")
-        sys.stdout.flush()
+        stream.write(text)
+        stream.flush()
     except OSError as error:
-        # The reader went away (``| head``). Windows reports EINVAL rather than EPIPE.
-        if not isinstance(error, BrokenPipeError) and error.errno != errno.EINVAL:
+        # Windows reports EINVAL rather than EPIPE when a reader goes away.
+        if not isinstance(error, BrokenPipeError) and not (
+            _WINDOWS and error.errno == errno.EINVAL
+        ):
             raise
+        destination = stream.fileno()
         devnull = os.open(os.devnull, os.O_WRONLY)
-        os.dup2(devnull, sys.stdout.fileno())
-        os.close(devnull)
+        try:
+            os.dup2(devnull, destination)
+        finally:
+            os.close(devnull)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -88,8 +120,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         text = columnize(items, max(width, 1), gap=args.gap, order=order)
     except ValueError as error:
-        parser.error(str(error))
+        parser.report(str(error))
     except MemoryError:
-        parser.error("not enough memory for this layout; try a smaller gap")
-    _emit(text)
+        parser.report("not enough memory for this layout; try a smaller gap")
+    _write(sys.stdout, text + "\n" if text else "")
     return 0

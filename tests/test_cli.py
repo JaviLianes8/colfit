@@ -8,6 +8,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -69,7 +70,8 @@ def test_width_defaults_to_the_terminal(
 def test_a_terminal_that_reports_no_width_still_gets_one_column(
     capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("shutil.get_terminal_size", lambda: os.terminal_size((0, 0)))
+    fake = SimpleNamespace(get_terminal_size=lambda: os.terminal_size((0, 0)))
+    monkeypatch.setattr("colfit._cli.shutil", fake)
     assert _run(capsys, "ab", "cd") == ["ab", "cd"]
 
 
@@ -89,9 +91,9 @@ def test_input_and_output_are_utf8_with_bad_bytes_replaced(
 @pytest.mark.parametrize(
     ("argv", "message"),
     [
-        (["-w", "0", "a"], "must be at least 1, not 0"),
-        (["-w", "x", "a"], "expected a whole number, not 'x'"),
-        (["-g", "-1", "a"], "must be at least 0, not -1"),
+        (["-w", "0", "a"], "must be at least 1"),
+        (["-w", "x", "a"], "expected a whole number"),
+        (["-g", "-1", "a"], "must be at least 0"),
         (["-w", "9", "a\tb"], "str.expandtabs"),
     ],
 )
@@ -130,6 +132,8 @@ class _ClosedPipe(io.StringIO):
 
 @pytest.mark.parametrize("code", [errno.EPIPE, errno.EINVAL])
 def test_a_closed_pipe_is_quiet(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, code: int) -> None:
+    if code == errno.EINVAL:
+        monkeypatch.setattr("colfit._cli._WINDOWS", True)
     error: OSError = BrokenPipeError() if code == errno.EPIPE else OSError(code, "closed")
     sink = _ClosedPipe(error)
     with open(tmp_path / "out", "w") as handle:

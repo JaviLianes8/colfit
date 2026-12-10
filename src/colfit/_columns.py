@@ -7,7 +7,7 @@ from collections.abc import Iterable
 from itertools import accumulate
 from typing import Literal
 
-from ._check import cell_arg, choice_arg, int_arg, shown
+from ._check import cell_arg, choice_arg, int_arg
 from ._width import width_of
 
 Order = Literal["rows", "columns"]
@@ -133,7 +133,7 @@ def columnize(items: Iterable[str], width: int = 80, *, gap: int = 2, order: Ord
 
     Each column count is tried from the most that could fit down. Counts that the widest
     items or a row already make too wide are skipped without building the layout. The
-    time is linear in the number of items: the search makes at most 32 passes over them
+    preliminary sorts cost O(n log n) for n items. The search makes at most 32 passes over them
     beyond a fixed allowance of about four million item visits, and a search that needs
     more (thousands of items across thousands of columns) stops there and takes the most
     columns that fit when each is as wide as the widest item. With ``gap=0`` cells touch,
@@ -147,16 +147,18 @@ def columnize(items: Iterable[str], width: int = 80, *, gap: int = 2, order: Ord
     a mark that joins the text before it (such as a combining accent). A gap too large for
     memory raises ``MemoryError``, as any string that large does.
     """
-    int_arg("width", width, 1)
-    int_arg("gap", gap, 0)
+    width = int_arg("width", width, 1)
+    gap = int_arg("gap", gap, 0)
     if gap > sys.maxsize:
-        raise ValueError(f"gap must be at most sys.maxsize, got {shown(gap)}")
-    choice_arg("order", order, _ORDERS)
-    if isinstance(items, str):
+        raise ValueError("gap must be at most sys.maxsize")
+    checked_order = choice_arg("order", order, _ORDERS)
+    if issubclass(type(items), str):
         raise TypeError("items must be an iterable of str, not a single str")
     materialized = [cell_arg("item", item) for item in items]
     if not materialized:
         return ""
     widths = [width_of(item) for item in materialized]
-    ncols = _search(widths, width, gap, order)
-    return _render(materialized, widths, _column_widths(widths, ncols, order), order, gap)
+    ncols = _search(widths, width, gap, checked_order)
+    return _render(
+        materialized, widths, _column_widths(widths, ncols, checked_order), checked_order, gap
+    )

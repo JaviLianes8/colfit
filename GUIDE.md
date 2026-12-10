@@ -1,7 +1,6 @@
 # colfit guide
 
-Every rule of every public name, with examples. Each Python block below runs as a test: a
-run of comment lines right under the code holds what the code prints.
+The examples run as tests. Comment lines below the code show the expected output.
 
 ## Widths
 
@@ -17,7 +16,8 @@ from Unicode 18.0.0, so every Python version gives the same answer.
 - A presentation selector anywhere in a cluster (after marks or a ZWJ too) acts on its base
   only: on one with variation sequences, U+FE0F makes it two columns and U+FE0E one.
 - A spacing vowel sign or a conjunct (consonant, linker, consonant, and any more after a
-  linker or a ZWJ) makes its syllable two, and so does a spacing mark alone in its cluster
+  linker or a ZWJ) sets a two-column minimum even when an emoji base uses a text presentation
+  selector. The same minimum applies to a spacing mark alone in its cluster
   (Myanmar, Tai Tham, Ahom, or after a soft hyphen, where other marks take none) or after
   a prepended character with no other base (U+0600, U+0D4E; a letter after it, even a jamo,
   is a base), with any marks or ZWJ between; else a prepended character adds its own width.
@@ -144,10 +144,9 @@ Row order fills each row left to right; column order fills each column top to bo
 as few rows as that column count allows, like `ls`. Lines end without trailing spaces, and
 items wider than the width end up in a single column. An item may not start with a mark
 that joins the text before it; an empty one adds only its gap. With `gap=0` cells touch,
-so two that Unicode joins (two regional indicators make a flag) are drawn as one. The time
-is linear in the number of items: beyond 32 passes over them and about four million item
-visits, the search takes the most columns that fit when each is as wide as the widest
-item. A gap too large for memory raises `MemoryError`.
+so two regional indicators can make one flag. The initial sorts cost O(n log n).
+After 32 passes over the items plus about four million visits, the search falls back
+to the widest item as the column width. A gap too large for memory raises `MemoryError`.
 
 GNU `ls -C -w W` (and `ls -x` for row order) lays names out the same way as
 `columnize(names, W - 1)` as long as the search does not stop early (ls has no such limit):
@@ -173,12 +172,12 @@ print(columnize(names, 38, gap=1, order="columns"))
 ## Errors
 
 Every public function raises `TypeError` for an argument of the wrong type (`bool` is not
-a width) and `ValueError` for a value it cannot use; messages quote at most 40 characters.
+a width) and `ValueError` for a value it cannot use; messages do not echo user-provided values or type names.
 
 | Function | `ValueError` when |
 | --- | --- |
 | `truncate` | `width` below 0, unknown `side`, text or ellipsis with a control character |
-| `pad` | `width` below 0 or above `sys.maxsize`, unknown `align`, `fill` not one character one column wide or joining the text before it, text with a control character |
+| `pad` | `width` below 0 or above `sys.maxsize`, unknown `align`, `fill` not one grapheme cluster one column wide or joining the text before it, text with a control character |
 | `fit` | any of the above |
 | `wrap` | `width` or `max_lines` below 1, a line or the ellipsis with a control character |
 | `columnize` | `width` below 1, `gap` below 0 or above `sys.maxsize`, unknown `order`, an item with a control character or starting with a joining mark |

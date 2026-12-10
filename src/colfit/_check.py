@@ -4,40 +4,31 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
+from typing import cast
 
 from ._escapes import is_open, pieces
 from ._unicode import grapheme_class, is_spacing_mark
 
 # C0 and C1 controls, and the Unicode line and paragraph separators.
 _CONTROL = re.compile("[\x00-\x1f\x7f-\x9f\u2028\u2029]")
-# Error messages quote at most this many characters of an argument.
-_SHOWN = 40
 
 
-def shown(value: object) -> str:
-    """``repr(value)``, cut short so a huge argument never fills an error message."""
-    try:
-        text = repr(value)
-    except Exception:  # an int past the digit limit, or a repr that fails
-        return f"<{type(value).__name__[:_SHOWN]} that cannot be shown>"
-    return text if len(text) <= _SHOWN else text[: _SHOWN - 3] + "..."
-
-
-def _wrong_type(name: str, expected: str, value: object) -> TypeError:
-    return TypeError(f"{name} must be {expected}, not {type(value).__name__[:_SHOWN]}")
+def _wrong_type(name: str, expected: str) -> TypeError:
+    return TypeError(f"{name} must be {expected}")
 
 
 def text_arg(name: str, value: object) -> str:
-    if not isinstance(value, str):
-        raise _wrong_type(name, "str", value)
-    return value
+    if not issubclass(type(value), str):
+        raise _wrong_type(name, "str")
+    return str.__str__(cast(str, value))
 
 
 def int_arg(name: str, value: object, minimum: int) -> int:
-    if isinstance(value, bool) or not isinstance(value, int):
-        raise _wrong_type(name, "int", value)
+    if type(value) is bool or not issubclass(type(value), int):
+        raise _wrong_type(name, "int")
+    value = int.__int__(cast(int, value))
     if value < minimum:
-        raise ValueError(f"{name} must be at least {minimum}, got {shown(value)}")
+        raise ValueError(f"{name} must be at least {minimum}")
     return value
 
 
@@ -45,7 +36,7 @@ def choice_arg(name: str, value: object, options: Sequence[str]) -> str:
     text = text_arg(name, value)
     if text not in options:
         listed = ", ".join(map(repr, options))
-        raise ValueError(f"{name} must be one of {listed}, got {shown(text)}")
+        raise ValueError(f"{name} must be one of {listed}")
     return text
 
 
@@ -63,9 +54,7 @@ def line_arg(name: str, value: object) -> str:
                 if found.group() == "\t"
                 else ""
             )
-            raise ValueError(
-                f"{name} must be one line without control characters, found {found.group()!r}{hint}"
-            )
+            raise ValueError(f"{name} must be one line without control characters{hint}")
     return text
 
 
@@ -78,7 +67,5 @@ def cell_arg(name: str, value: object) -> str:
     text = line_arg(name, value)
     visible = next((piece for piece, escape in pieces(text) if not escape), "")
     if visible and (grapheme_class(visible[0]) in "EJS" or is_spacing_mark(visible[0])):
-        raise ValueError(
-            f"{name} must not start with a mark that joins the text before it, found {visible[0]!r}"
-        )
+        raise ValueError(f"{name} must not start with a mark that joins the text before it")
     return text

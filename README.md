@@ -3,8 +3,8 @@
 [![Lianes8 Certified](https://lianes8studio.com/certified/lianes8-certified-badge.svg)](https://lianes8studio.com/certified)
 
 Fit text to terminal columns: measure it, cut it with an ellipsis, pad or centre it, wrap
-it, and lay lists out in columns. Widths follow what a terminal draws: wide East Asian
-characters take two columns, accents none, an emoji sequence or a flag two, and escape
+it, and lay lists out in columns. The fixed terminal-width model counts wide East Asian
+characters as two columns, accents none, an emoji sequence or a flag two, and escape
 sequences (colours, links) none. Nothing is ever cut through the middle of a character.
 
 ## Install
@@ -98,7 +98,8 @@ The rules in short: widths per grapheme cluster on fixed Unicode 18.0.0 tables, 
 sequences take no columns and are never lost, clusters are never split, and control
 characters (tabs included) are refused with `ValueError` instead of guessed at. The
 [GUIDE](https://github.com/JaviLianes8/colfit/blob/main/GUIDE.md) has every rule with
-examples, and how the results were checked.
+examples, and how the results were checked. See the [CHANGELOG](https://github.com/JaviLianes8/colfit/blob/main/CHANGELOG.md)
+for changes since the published 0.2.0 version.
 
 ## Command line
 
@@ -117,7 +118,8 @@ cherry  kiwi
 ```
 
 `-g N` sets the gap between columns; `python -m colfit` works too. Bad options or input,
-and a gap too large for memory, exit with status 2.
+and a gap too large for memory, exit with status 2 without repeating the input.
+A downstream reader closing stdout normally, as with `| head`, is not an error.
 
 ## Why
 

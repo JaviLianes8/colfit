@@ -79,10 +79,11 @@ def test_a_gap_past_sys_maxsize_exits_two_with_a_short_message(gap: str) -> None
 @pytest.mark.parametrize(
     "value", ["SECRET" * 3000, "9" * 5000, "-" + "9" * 4000], ids=["text", "digits", "negative"]
 )
-def test_a_bad_number_is_quoted_short_in_the_error(
+def test_a_bad_number_is_not_echoed_in_the_error(
     capsys: pytest.CaptureFixture[str], value: str
 ) -> None:
     with pytest.raises(SystemExit) as stop:
         main(["-w", value, "a"])
     assert stop.value.code == 2
-    assert len(capsys.readouterr().err) < 400
+    err = capsys.readouterr().err
+    assert len(err) < 400 and value[:10] not in err

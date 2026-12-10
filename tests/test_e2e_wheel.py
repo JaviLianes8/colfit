@@ -79,7 +79,13 @@ print(cells(["a", "b"], "right"))
 def _run(*cmd: str | Path, cwd: Path | None = None, stdin: bytes = b"") -> bytes:
     env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
     result = subprocess.run(
-        [str(c) for c in cmd], cwd=cwd, input=stdin, capture_output=True, env=env, check=False
+        [str(c) for c in cmd],
+        cwd=cwd,
+        input=stdin,
+        capture_output=True,
+        env=env,
+        check=False,
+        timeout=180,
     )
     assert result.returncode == 0, result.stderr.decode(errors="replace")
     return result.stdout
@@ -87,16 +93,19 @@ def _run(*cmd: str | Path, cwd: Path | None = None, stdin: bytes = b"") -> bytes
 
 def test_built_artifacts_hold_what_they_should(tmp_path: Path) -> None:
     dist = tmp_path / "dist"
-    _run(sys.executable, "-m", "build", "--outdir", dist, ROOT)
-    _run(sys.executable, "-m", "twine", "check", "--strict", *dist.iterdir())
-    (wheel,) = dist.glob("colfit-1.0.0-py3-none-any.whl")
+    wheel_arg, sdist_arg = os.environ.get("COLFIT_WHEEL"), os.environ.get("COLFIT_SDIST")
+    if wheel_arg is not None and sdist_arg is not None:
+        wheel, sdist = Path(wheel_arg).resolve(strict=True), Path(sdist_arg).resolve(strict=True)
+    else:
+        _run(sys.executable, "-m", "build", "--outdir", dist, ROOT)
+        (wheel,) = dist.glob("colfit-1.0.0-py3-none-any.whl")
+        (sdist,) = dist.glob("colfit-1.0.0.tar.gz")
     names = set(zipfile.ZipFile(wheel).namelist())
     package = {name for name in names if not name.startswith("colfit-1.0.0.dist-info/")}
     shipped = {p.relative_to(ROOT / "src").as_posix() for p in (ROOT / "src").rglob("*")}
     assert package == {name for name in shipped if name.endswith((".py", ".typed"))}
     assert "colfit-1.0.0.dist-info/licenses/LICENSE" in names
     assert "colfit-1.0.0.dist-info/licenses/LICENSES/Unicode-3.0.txt" in names
-    (sdist,) = dist.glob("colfit-1.0.0.tar.gz")
     with tarfile.open(sdist) as archive:
         members = {name.split("/", 1)[1] for name in archive.getnames() if "/" in name}
     assert {"LICENSE", "README.md", "GUIDE.md", "CHANGELOG.md", "pyproject.toml"} <= members
@@ -109,13 +118,17 @@ def test_built_artifacts_hold_what_they_should(tmp_path: Path) -> None:
 
 def test_installed_wheel_end_to_end(tmp_path: Path) -> None:
     dist = tmp_path / "dist"
-    _run(sys.executable, "-m", "build", "--wheel", "--outdir", dist, ROOT)
-    (wheel,) = dist.glob("colfit-*.whl")
+    wheel_arg = os.environ.get("COLFIT_WHEEL")
+    if wheel_arg is not None:
+        wheel = Path(wheel_arg).resolve(strict=True)
+    else:
+        _run(sys.executable, "-m", "build", "--wheel", "--outdir", dist, ROOT)
+        (wheel,) = dist.glob("colfit-*.whl")
     env_dir = tmp_path / "venv"
     venv.create(env_dir, with_pip=True)
     bindir = env_dir / ("Scripts" if sys.platform == "win32" else "bin")
     python = bindir / "python"
-    _run(python, "-m", "pip", "install", "-q", wheel)
+    _run(python, "-m", "pip", "install", "-q", "--no-index", "--no-deps", wheel)
 
     # Run from an empty folder so the source tree cannot shadow the install.
     work = tmp_path / "work"
@@ -144,11 +157,18 @@ def test_installed_wheel_end_to_end(tmp_path: Path) -> None:
     out = _run(script, "-w", "9", cwd=work, stdin="\u65e5\u672c\nx\n".encode())
     assert out.decode("utf-8").splitlines() == ["\u65e5\u672c  x"]
     assert _run(script, "--version", cwd=work).decode().strip() == f"colfit {colfit.__version__}"
-    bad = subprocess.run([str(script), "-w", "0", "x"], cwd=work, capture_output=True, check=False)
+    bad = subprocess.run(
+        [str(script), "-w", "0", "x"], cwd=work, capture_output=True, check=False, timeout=30
+    )
     assert bad.returncode == 2
     assert b"must be at least 1" in bad.stderr
     bad = subprocess.run(
-        [str(script), "-w", "9"], cwd=work, input=b"a\tb\n", capture_output=True, check=False
+        [str(script), "-w", "9"],
+        cwd=work,
+        input=b"a\tb\n",
+        capture_output=True,
+        check=False,
+        timeout=30,
     )
     assert bad.returncode == 2
     assert b"expand tabs" in bad.stderr

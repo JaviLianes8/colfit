@@ -23,13 +23,19 @@ FORMAT_ALIGN: dict[Align, str] = {"left": "<", "center": "^", "right": ">"}
 
 
 def _gnu_ls() -> str:
-    found = shutil.which("ls")
-    if found is None:
-        pytest.skip("no ls on PATH")
-    version = subprocess.run([found, "--version"], capture_output=True, text=True, check=False)
-    if "GNU coreutils" not in version.stdout:
-        pytest.skip("ls is not GNU coreutils")
-    return found
+    explicit = os.environ.get("COLFIT_LS")
+    for candidate in ("ls", "gnuls") if explicit is None else (explicit,):
+        found = shutil.which(candidate)
+        if found is None:
+            continue
+        version = subprocess.run(
+            [found, "--version"], capture_output=True, text=True, check=False, timeout=15
+        )
+        if version.returncode == 0 and "GNU coreutils" in version.stdout:
+            return found
+    if explicit is not None:
+        pytest.fail("COLFIT_LS must name GNU ls")
+    pytest.skip("GNU ls is unavailable")
 
 
 def _ls(ls: str, folder: Path, flag: str, width: int) -> str:
@@ -40,6 +46,7 @@ def _ls(ls: str, folder: Path, flag: str, width: int) -> str:
         text=True,
         env=env,
         check=True,
+        timeout=30,
     )
     return done.stdout.rstrip("\n")
 

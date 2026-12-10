@@ -40,10 +40,14 @@ def test_the_ellipsis_comes_before_the_dropped_escapes_even_on_an_empty_line() -
     assert wrap("ab\ncd\x1b[1m", 5, max_lines=1, ellipsis="") == ["ab\x1b[1m"]
 
 
-def test_a_quoted_argument_of_forty_characters_is_whole_and_of_41_is_cut() -> None:
+def test_invalid_fill_does_not_repeat_the_value() -> None:
     with pytest.raises(ValueError) as error:
         pad("a", 3, fill="x" * 38)  # its repr is exactly 40 characters
-    assert str(error.value).endswith("got '" + "x" * 38 + "'")
+    assert str(error.value).startswith("fill must be one grapheme cluster") and "x" * 38 not in str(
+        error.value
+    )
     with pytest.raises(ValueError) as error:
         pad("a", 3, fill="x" * 39)
-    assert str(error.value).endswith("got '" + "x" * 36 + "...")
+    assert str(error.value).startswith("fill must be one grapheme cluster") and "x" * 36 not in str(
+        error.value
+    )

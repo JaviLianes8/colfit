@@ -125,11 +125,11 @@ def wrap(
     holding a control character outside an escape sequence, such as a tab, or ending
     inside an unfinished one.
     """
-    text_arg("text", text)
-    int_arg("width", width, 1)
+    text = text_arg("text", text)
+    width = int_arg("width", width, 1)
     if max_lines is not None:
-        int_arg("max_lines", max_lines, 1)
-    line_arg("ellipsis", ellipsis)
+        max_lines = int_arg("max_lines", max_lines, 1)
+    ellipsis = line_arg("ellipsis", ellipsis)
     lines: list[list[Unit]] = []
     for paragraph in _paragraphs(text):
         lines += _paragraph(line_arg("text line", paragraph), width)
