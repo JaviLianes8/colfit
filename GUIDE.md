@@ -15,12 +15,11 @@ from Unicode 18.0.0, so every Python version gives the same answer.
   where UTS #51 does not pair them. A keycap or flag plus a skin tone takes four columns.
 - A presentation selector anywhere in a cluster (after marks or a ZWJ too) acts on its base
   only: on one with variation sequences, U+FE0F makes it two columns and U+FE0E one.
-- A spacing vowel sign or a conjunct (consonant, linker, consonant, and any more after a
-  linker or a ZWJ) sets a two-column minimum even when an emoji base uses a text presentation
-  selector. The same minimum applies to a spacing mark alone in its cluster
-  (Myanmar, Tai Tham, Ahom, or after a soft hyphen, where other marks take none) or after
-  a prepended character with no other base (U+0600, U+0D4E; a letter after it, even a jamo,
-  is a base), with any marks or ZWJ between; else a prepended character adds its own width.
+- A spacing vowel sign on a drawn base or a conjunct sets a two-column minimum. A text
+  selector does not bypass a spacing mark. A spacing sign in its own cluster adds one
+  after a one-column syllable or soft hyphen (once per base). U+102C measures zero alone.
+  A visible prepended character (U+0600, U+0D4E) can carry a spacing mark when no
+  separate base follows it; otherwise it adds its width. Even a jamo is a separate base.
 - Escape sequences take none and never split a cluster (see below).
 
 ```python
@@ -30,8 +29,10 @@ plain = ["abc", "\u65e5\u672c", "e\u0301", "\x1b[1mbold\x1b[0m", "\u0915\u094d\u
 emoji = ["\U0001f44d\U0001f3fd", "\U0001f1ea\U0001f1f8", "\u2764", "\u2764\ufe0f"]
 print([display_width(text) for text in plain], [display_width(text) for text in emoji])
 print(graphemes("e\u0301\U0001f44d\U0001f3fd!") == ["e\u0301", "\U0001f44d\U0001f3fd", "!"])
+print([display_width(t) for t in ("\u102c", "\u1000\u102c", "\u00ad\u102c")])
 # [3, 4, 1, 4, 2] [2, 2, 1, 2]
 # True
+# [0, 2, 2]
 ```
 
 ## Escape sequences
@@ -131,11 +132,10 @@ print(wrap("", 5), wrap("   ", 5))
 # [] ['']
 ```
 
-For one line of text with at least one word, when every word and the indent fit a line,
-`wrap` gives the same lines as `textwrap.wrap(text, width, break_on_hyphens=False)` on
-ASCII text and as `wcwidth.wrap` with the same options on text with wide characters and
-emoji. Both break a long word to fill the current line, where `wrap` starts it on a new
-one; both treat a line break as a space and give no lines for spaces alone.
+The `wrap` oracles use seeded, unstyled single lines with ASCII spaces, fitting words
+and indent, and shared widths: `textwrap.wrap` for ASCII, `wcwidth.wrap` 0.9.2 for samples
+with wide clusters, both with `break_on_hyphens=False`. Tabs, escape sequences, long
+words, blank lines and words with differing widths are outside that comparison.
 
 ## Columns
 
@@ -149,10 +149,10 @@ so two regional indicators can make one flag. The initial sorts cost O(n log n).
 After 32 passes over the items plus about four million visits, the search falls back
 to the widest item as the column width. A gap too large for memory raises `MemoryError`.
 
-GNU `ls -C -w W` (and `ls -x` for row order) lays names out the same way as
-`columnize(names, W - 1)` as long as the search does not stop early (ls has no such limit):
-ls leaves the last screen column free and reserves at least three columns for every column,
-so the match holds for names of three characters or more.
+The GNU `ls` test uses `-C -T 0 -w W` (`-x` for rows), C locale and literal quoting.
+It compares C-sorted ASCII names of at least three characters with `columnize` at
+width `W - 1` and default gap. Other quoting or display settings and early search
+termination can change the layout.
 
 ```python
 from colfit import columnize
@@ -189,10 +189,9 @@ a text ending inside an unfinished sequence. Tabs are refused too: expand them f
 
 ## How the results are checked
 
-- The Unicode 18.0.0 files and UAX #29 and #11, fetched from unicode.org and checked
-  against the sha256 in `tests/sources/MANIFEST.txt`: every line of
-  `GraphemeBreakTest.txt`, every fully qualified emoji of `emoji-test.txt`, and the
-  generated tables rebuilt from the data files.
+- Unicode 18.0.0 and UAX #29 and #11 from unicode.org, checked against
+  `tests/sources/MANIFEST.txt`: every line of `GraphemeBreakTest.txt`, every fully
+  qualified emoji of `emoji-test.txt`, and regenerated tables.
 - `wcwidth` 0.9.2 as an independent measure: every code point alone, every emoji of
   `emoji-test.txt`, Devanagari, Bengali, Gujarati, Oriya, Telugu and Malayalam syllables,
   the spacing marks of Myanmar, Tai Tham and Ahom, Hangul, styled text, `wrap`, `ljust`

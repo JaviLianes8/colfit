@@ -133,19 +133,17 @@ splits emoji and accented letters in half.
 of Unicode versions and terminals. `colfit` is a smaller, layout-first alternative with no
 dependency: cells cut to an exact width with an ellipsis at the end, the start or the
 middle, written tie rules, escape sequences kept when text is cut, and `ls`-style columns
-(the layout of GNU `ls` unless the search stops early, see the GUIDE), all typed, on fixed
-Unicode 18.0.0 data.
+(the GUIDE lists the tested GNU `ls` settings), all typed, on fixed Unicode 18.0.0 data.
 
-Its widths agree with `wcwidth` 0.9.2, called with `control_codes="ignore"` (`colfit`
-counts control characters as zero), on every single code point, on Devanagari, Bengali,
-Gujarati, Oriya, Telugu and Malayalam syllables measured alone, on the spacing marks of
-Myanmar, Tai Tham and Ahom that Unicode puts in clusters of their own, and on Hangul and
-styled text. For one line of text with at least one word, whose words and indent fit a
-line, its `wrap` gives the lines of `wcwidth.wrap(text, width, break_on_hyphens=False)`.
+The tests compare `display_width` with `wcwidth.width` 0.9.2 under `control_codes="ignore"`.
+They agree on every Unicode scalar measured alone and on tested Indic and Hangul
+syllables, contextual spacing marks and styled strings. The `wrap` tests compare
+seeded plain single lines, separating words by ASCII spaces, with fitting words and
+indent and matching measured word widths, using `wcwidth.wrap(..., break_on_hyphens=False)`.
+Styles, tabs and words that measure differently are outside that comparison.
 
-Where they differ, `colfit` counts the clusters Unicode makes. For U+2764 (heart) with a
-skin tone, and for two U+2764 hearts joined by a ZWJ, `colfit` counts two columns and
-`wcwidth` 0.9.2 counts one. Both count two for a thumbs-up with a skin tone and a family
+Some clusters measure differently. For U+2764 (heart) with a skin tone, and for two
+U+2764 hearts joined by a ZWJ, `colfit` counts two columns and `wcwidth` 0.9.2 counts one. Both count two for a thumbs-up with a skin tone and a family
 joined by ZWJs. Consonant, virama, consonant and vowel sign in a script whose virama
 Unicode does not treat as a linker (Kannada `ಕ್ಕಾ`, Gurmukhi, Sinhala, Tamil) are two
 clusters, three columns, where `wcwidth` counts one conjunct of two. A syllable that ends
@@ -157,9 +155,9 @@ five, where `wcwidth` counts two and four. With its default `control_codes="pars
 `wcwidth` also splits a cluster at an escape sequence inside it, so a colour code between
 the two regional indicators of a flag gives four columns there and two in `colfit`.
 
-Not covered: line breaking by UAX #14 (text without spaces breaks between any two
-characters), ambiguous characters as two columns, tab stops, and cursor movement
-sequences (they count zero like every escape sequence).
+Not covered: line breaking by UAX #14 (an overlong word breaks at cluster boundaries),
+ambiguous characters as two columns, tab stops, and cursor movement sequences (they
+count zero like every escape sequence).
 
 ## Documentation
 
